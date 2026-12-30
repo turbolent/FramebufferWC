@@ -382,6 +382,16 @@ configureFramebufferWC(void)
         MTRRX86CPUID(0x80000008U, 0, &addressWidth);
         physicalAddressBits = addressWidth.eax & 0xffU;
     }
+    /* Intel P6 CPUs (Pentium Pro/II/III) lack leaf 0x80000008; their MTRRs
+     * decode 36 bits. Other vendors' family 6 CPUs may decode only 32.
+     */
+    if (physicalAddressBits == 0 && ((features.eax >> 8) & 0xfU) == 6U &&
+        basic.ebx == 0x756e6547U && basic.edx == 0x49656e69U &&
+        basic.ecx == 0x6c65746eU) {
+        physicalAddressBits = 36U;
+        IOLog("FramebufferWC: Intel P6 CPU without CPUID address width; "
+              "using 36 bits\n");
+    }
     if (physicalAddressBits < 12U || physicalAddressBits > 52U) {
         IOLog("FramebufferWC: physical address width is unavailable\n");
         return NO;
